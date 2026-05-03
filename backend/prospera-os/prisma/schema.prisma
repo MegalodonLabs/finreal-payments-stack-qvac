@@ -1,0 +1,151 @@
+// ─── Prisma Schema – Prospera MVP ────────────────────────────────────────────
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum WalletStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  wallets      Wallet[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id            String       @id @default(uuid())
+  userId        String       @map("user_id")
+  address       String?      @unique        // on-chain address / public key (base58 for Solana)
+  balance       Decimal      @default(0) @db.Decimal(18, 8)
+  currency      String       @default("BRL")
+  status        WalletStatus @default(ACTIVE)
+
+  // ── WDK fields ──────────────────────────────────────────────────────────────
+  network       String?                     // "solana-devnet" | "solana-mainnet" | "stub"
+  provider      String?                     // "wdk-solana" | "stub"
+  wdkExternalId String?      @map("wdk_external_id")  // for Solana: same as address (public key)
+
+  // AES-256-GCM encrypted BIP-39 mnemonic.
+  // Format: "<iv_hex>:<authTag_hex>:<ciphertext_hex>"
+  // Only set when provider = "wdk-solana" (or any future signing provider).
+  // NEVER exposed in API responses — stripped by WalletService.toPublic().
+  // In production: move to a dedicated secrets store (KMS / Vault).
+  encryptedSeed String?      @map("encrypted_seed") @db.Text
+
+  // Provider-specific metadata (JSON).
+  // For Solana: { accountIndex, derivationPath, network, provider }
+  // Does NOT contain encryptedSeed — that lives in its own column above.
+  metadata      Json?
+
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sentTransactions     Transaction[] @relation("SentTransactions")
+  receivedTransactions Transaction[] @relation("ReceivedTransactions")
+  payments             Payment[]     @relation("MerchantWalletPayments")
+
+  @@index([userId])
+  @@index([network])
+  @@map("wallets")
+}
+
+model Transaction {
+  id              String            @id @default(uuid())
+  fromWalletId    String?           @map("from_wallet_id")
+  toWalletId      String?           @map("to_wallet_id")
+  amount          Decimal           @db.Decimal(18, 8)
+  currency        String            @default("BRL")
+  type            TransactionType
+  status          TransactionStatus @default(PENDING)
+  description     String?
+  txHash          String?           @map("tx_hash")    // blockchain tx hash (future)
+  wdkReference    String?           @map("wdk_reference")
+  metadata        Json?
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  fromWallet      Wallet?           @relation("SentTransactions", fields: [fromWalletId], references: [id])
+  toWallet        Wallet?           @relation("ReceivedTransactions", fields: [toWalletId], references: [id])
+  payment         Payment?
+
+  @@index([fromWalletId])
+  @@index([toWalletId])
+  @@index([status])
+  @@map("transactions")
+}
+
+// ─── Payment ──────────────────────────────────────────────────────────────────
+
+model Payment {
+  id               String        @id @default(uuid())
+
+  // Wallet that receives the payment (the "merchant" side)
+  merchantWalletId String        @map("merchant_wallet_id")
+
+  amount           Decimal       @db.Decimal(18, 8)
+  currency         String        @default("SOL")
+  description      String?
+  // Optional external reference for idempotency (e.g. order ID)
+  reference        String?       @unique
+
+  status           PaymentStatus @default(PENDING)
+
+  // Linked after payment is executed
+  transactionId    String?       @unique @map("transaction_id")
+  txHash           String?       @map("tx_hash")
+  paidAt           DateTime?     @map("paid_at")
+
+  // Auto-expiry (enforced in service layer; scheduler can be added later)
+  expiresAt        DateTime?     @map("expires_at")
+
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  merchantWallet   Wallet        @relation("MerchantWalletPayments", fields: [merchantWalletId], references: [id])
+  transaction      Transaction?  @relation(fields: [transactionId], references: [id])
+
+  @@index([merchantWalletId])
+  @@index([status])
+  @@index([reference])
+  @@map("payments")
+}

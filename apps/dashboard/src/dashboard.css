@@ -1,0 +1,438 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   FinReal Dashboard — institutional palette
+   Neutral surfaces, monochrome text, restrained accent. No glow / gradients.
+─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg:           #f6f7f9;
+  --surface:      #ffffff;
+  --surface-alt:  #fafbfc;
+  --border:       #e3e6ea;
+  --border-soft:  #eef0f3;
+  --text:         #1f2328;
+  --text-soft:    #5a6470;
+  --text-muted:   #8a93a0;
+  --accent:       #1f3a5f;
+  --accent-soft:  #eaeef5;
+  --ok:           #1b7a4a;
+  --warn:         #8a5a00;
+  --err:          #a3252b;
+
+  --shadow:       0 1px 2px rgba(15, 23, 42, 0.04);
+  --radius:       6px;
+  --radius-sm:    4px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+               'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button {
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.app-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.app-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.app-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 16px 0 24px;
+}
+
+/* ── Summary cards ──────────────────────────────────────────────────────── */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+.summary-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.summary-value {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-sub {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Asset label sitting next to a summary value. Visually demoted so the
+   number remains the primary glyph. */
+.summary-asset {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-soft);
+}
+
+/* ── Filter bar ─────────────────────────────────────────────────────────── */
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-label {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.filter-select {
+  appearance: none;
+  font-size: 13px;
+  padding: 5px 26px 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  color: var(--text);
+}
+
+.filter-select:focus {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.filter-spacer { flex: 1; }
+
+.filter-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-refresh {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  color: var(--text);
+}
+
+.filter-refresh:hover { border-color: var(--accent); color: var(--accent); }
+.filter-refresh:disabled { opacity: 0.5; cursor: default; }
+
+/* ── Table ──────────────────────────────────────────────────────────────── */
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+table.payments {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+table.payments thead th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+table.payments tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+table.payments tbody tr:last-child td { border-bottom: none; }
+
+table.payments tbody tr {
+  cursor: pointer;
+  transition: background 0.08s ease;
+}
+
+table.payments tbody tr:hover { background: var(--surface-alt); }
+
+table.payments td.amount      { font-weight: 500; white-space: nowrap; }
+table.payments td.tx          { font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+table.payments td.timestamp   { color: var(--text-soft); white-space: nowrap; }
+
+/* Trailing action column. Tight, right-aligned, only visible per-row. */
+table.payments th.th-action,
+table.payments td.td-action {
+  width: 64px;
+  text-align: right;
+  padding-right: 14px;
+}
+
+.row-action {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--text-soft);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.row-action:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--surface);
+}
+
+.empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.error-banner {
+  background: #fbecec;
+  border: 1px solid #f3c7c9;
+  color: var(--err);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+/* ── Status / asset badges ──────────────────────────────────────────────── */
+/*
+   Pill-shaped, restrained palette. Background is a near-pastel; text uses
+   the strong tone of the same hue family for contrast. Padding and line
+   height are tuned so badges sit on the same baseline as adjacent text
+   inside table cells.
+*/
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 70px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-soft);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.badge-status-COMPLETED { background: #eaf5ee; border-color: #cce0d3; color: #1a6e44; }
+.badge-status-PENDING   { background: #fbf2dc; border-color: #ead4a4; color: #7a4f00; }
+.badge-status-FAILED    { background: #fbecec; border-color: #efc7c9; color: #92252b; }
+.badge-status-EXPIRED   { background: #f1f2f4; border-color: var(--border); color: var(--text-soft); }
+
+.badge-asset-BREAL      { background: #e8f2f5; border-color: #c7dbe0; color: #114a5b; }
+.badge-asset-SOL        { background: #ede8f5; border-color: #d2cae5; color: #3a2c6c; }
+
+/* ── Modal ──────────────────────────────────────────────────────────────── */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 24px;
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.modal-close:hover { color: var(--text); }
+
+.modal-body { padding: 8px 20px 20px; }
+
+/* Logical groups inside the modal. Each section gets a small uppercase
+   label and a rule above it to break the page into scannable blocks. */
+.detail-section {
+  padding: 14px 0;
+  border-top: 1px solid var(--border-soft);
+}
+.detail-section:first-child {
+  border-top: none;
+  padding-top: 8px;
+}
+
+.detail-section-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+dl.detail {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px 18px;
+  margin: 0;
+}
+
+dl.detail dt {
+  font-size: 12px;
+  color: var(--text-soft);
+  align-self: center;
+  font-weight: 400;
+}
+
+dl.detail dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-all;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+dl.detail dd.mono {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.detail-paragraph {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.empty-cell { color: var(--text-muted); }
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+
+.app-footer {
+  margin-top: 24px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}

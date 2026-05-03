@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Root .gitignore for finreal-payments-stack
+#
+# Sub-app .gitignore files inside backend/prospera-os/ and apps/terminal/
+# already cover their own concerns (Solana keypairs, build output, IDE noise).
+# This root file is the project-wide safety net.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.next/
+.turbo/
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+
+# Keep the example template committed even though .env.* would otherwise hide it
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test artefacts
+coverage/
+
+# TypeScript build info
+*.tsbuildinfo
