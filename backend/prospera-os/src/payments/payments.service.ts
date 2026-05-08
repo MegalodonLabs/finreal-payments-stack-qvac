@@ -16,6 +16,45 @@ import {
   normaliseCurrency,
   resolveAssetConfig,
 } from '../wallet/assets';
+import { QvacService } from '../qvac/qvac.service';
+import { QvacContextResult } from '../qvac/qvac.types';
+
+/**
+ * Local enrichment of Prisma's Payment type with the QVAC columns.
+ *
+ * The qvac_* columns are added by migration
+ * 20260508190000_add_qvac_fields_to_payment; once `prisma generate` is run,
+ * Prisma's own Payment type will include them and this shim becomes a no-op
+ * superset. Until then, declaring the fields here keeps the type checker
+ * happy without disabling strict checking on the rest of the file.
+ */
+type PaymentWithQvac = Payment & {
+  qvacStatus:           string | null;
+  qvacScore:            number | null;
+  qvacReason:           string | null;
+  qvacMatchedPaymentId: string | null;
+};
+
+/**
+ * Public response shape for endpoints that return a Payment.
+ * Adds the flattened `merchantAddress` and a nested `qvac` block on top of
+ * the raw Prisma row. The flat qvac_* columns remain on the row for clients
+ * that prefer them, but the canonical access path is `payment.qvac`.
+ */
+export type PaymentResponse = PaymentWithQvac & {
+  merchantAddress: string | null;
+  qvac:            QvacContextResult | null;
+};
+
+function projectQvac(p: PaymentWithQvac): QvacContextResult | null {
+  if (!p.qvacStatus) return null;
+  return {
+    status:           p.qvacStatus as QvacContextResult['status'],
+    score:            p.qvacScore  ?? 0,
+    reason:           p.qvacReason ?? '',
+    matchedPaymentId: p.qvacMatchedPaymentId ?? undefined,
+  };
+}
 
 const PAYMENT_TTL_MS = 60 * 60 * 1000; // 1 hour
 
@@ -26,11 +65,12 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly walletService: WalletService,
+    private readonly qvacService: QvacService,
   ) {}
 
   // ─── Create ────────────────────────────────────────────────────────────────
 
-  async create(dto: CreatePaymentDto): Promise<Payment> {
+  async create(dto: CreatePaymentDto): Promise<PaymentResponse> {
     const merchantWallet = await this.prisma.wallet.findUnique({
       where: { id: dto.merchantWalletId },
       select: { id: true, status: true, address: true },
@@ -86,7 +126,41 @@ export class PaymentsService {
         `merchant=${dto.merchantWalletId} | expiresAt=${payment.expiresAt?.toISOString()}`,
     );
 
-    return payment;
+    // QVAC contextual analysis. Failures here are non-fatal: a payment is
+    // too important to reject because the advisory layer broke. The result
+    // is also returned in the response so the dashboard sees it on the next
+    // GET /payments/:id round-trip.
+    let qvacResult: QvacContextResult | null = null;
+    try {
+      qvacResult = await this.qvacService.analyzePaymentIntent({
+        amount:           dto.amount,
+        currency:         symbol,
+        merchantWalletId: dto.merchantWalletId,
+        reference:        dto.reference   ?? null,
+        description:      dto.description ?? null,
+        paymentId:        payment.id,
+      });
+
+      await this.prisma.payment.update({
+        where: { id: payment.id },
+        // Cast: the local Prisma client may not have regenerated yet. The
+        // four qvac_* fields are declared in schema.prisma and applied by
+        // the migration above; once `prisma generate` runs, the cast
+        // becomes a no-op.
+        data: ({
+          qvacStatus:           qvacResult.status,
+          qvacScore:            qvacResult.score,
+          qvacReason:           qvacResult.reason,
+          qvacMatchedPaymentId: qvacResult.matchedPaymentId ?? null,
+        } as unknown) as Prisma.PaymentUpdateInput,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `QVAC analysis failed for payment ${payment.id}: ${(err as Error).message}`,
+      );
+    }
+
+    return this.findById(payment.id);
   }
 
   // ─── Pay (internal-wallet path) ────────────────────────────────────────────
@@ -194,7 +268,7 @@ export class PaymentsService {
   async confirmExternal(
     paymentId: string,
     txHash:    string,
-  ): Promise<Payment & { merchantAddress: string | null }> {
+  ): Promise<PaymentResponse> {
     const payment = await this.prisma.payment.findUnique({
       where: { id: paymentId },
       include: {
@@ -320,7 +394,7 @@ export class PaymentsService {
     status?:   string;
     currency?: string;
   }): Promise<{
-    items:  Array<Payment & { merchantAddress: string | null }>;
+    items:  PaymentResponse[];
     total:  number;
     limit:  number;
     offset: number;
@@ -345,17 +419,21 @@ export class PaymentsService {
       this.prisma.payment.count({ where }),
     ]);
 
-    const items = rows.map((row) => {
+    const items: PaymentResponse[] = rows.map((row) => {
       const { merchantWallet, ...rest } = row as typeof row & {
         merchantWallet: { address: string | null };
       };
-      return { ...rest, merchantAddress: merchantWallet.address };
+      return {
+        ...(rest as PaymentWithQvac),
+        merchantAddress: merchantWallet.address,
+        qvac:            projectQvac(rest as PaymentWithQvac),
+      };
     });
 
     return { items, total, limit, offset };
   }
 
-  async findById(id: string): Promise<Payment & { merchantAddress: string | null }> {
+  async findById(id: string): Promise<PaymentResponse> {
     const payment = await this.prisma.payment.findUnique({
       where: { id },
       include: {
@@ -374,8 +452,9 @@ export class PaymentsService {
     };
 
     return {
-      ...rest,
+      ...(rest as PaymentWithQvac),
       merchantAddress: merchantWallet.address,
+      qvac:            projectQvac(rest as PaymentWithQvac),
     };
   }
 }

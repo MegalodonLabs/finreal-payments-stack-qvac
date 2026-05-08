@@ -29,7 +29,7 @@ The stack is layered as follows. Each layer has a single, well-defined responsib
 ┌─────────────────────────────────────────────────────────────┐
 │                          Terminal                           │
 │             apps/terminal/app  (React + Vite)               │
-│      POS / ATM-style UI — amount entry, QR code,            │
+│      POS / ATM-style UI: amount entry, QR code,             │
 │      browser-wallet payment, on-chain detection.            │
 └─────────────────────────────────────────────────────────────┘
                               │
@@ -51,7 +51,7 @@ The stack is layered as follows. Each layer has a single, well-defined responsib
 │      SPL token deployed on Solana Devnet for testing        │
 │      and demonstration purposes (deployed via               │
 │      apps/terminal/scripts/create-token.ts).                │
-│      Asset / stablecoin layer — the value being moved.      │
+│      Asset / stablecoin layer, the value being moved.       │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -234,6 +234,20 @@ The backend is the single source of truth for payment status. The Terminal never
 ### Demo Readiness
 
 The system is fully functional on Solana Devnet, with end-to-end payment flows validated across both SOL and BREAL assets. Each flow has been exercised through the full create → pay → confirm lifecycle, with state correctly persisted on the backend and reflected in the Terminal UI. Mainnet rollout is gated on the production hardening items listed below (key custody, authentication, dedicated RPC, observability).
+
+### QVAC Context Layer
+
+FinReal includes a QVAC-ready local context layer for payment intents. [QVAC by Tether](https://docs.qvac.tether.io/) is positioned as a local-first AI SDK and ecosystem for private, local, and peer-to-peer AI applications. In this implementation, FinReal uses deterministic local similarity logic to compare new payment intents against recent payment history and return an advisory context signal.
+
+The signal can be one of three values:
+
+- `NO_SIMILAR_PAYMENT` when nothing relevant is found in recent history.
+- `POSSIBLE_DUPLICATE` when a recent payment looks very close to the new one (for example, same reference, identical amount, same asset, recent timing).
+- `REVIEW_RECOMMENDED` when there is partial overlap worth a glance, including the case where the same numeric amount appears in a different asset.
+
+The signal is advisory only. It is used for operational visibility through the dashboard. It does not block payment creation, does not mark payments as fraudulent, and does not call external AI APIs.
+
+The module lives at `backend/prospera-os/src/qvac/` and sits behind a small provider interface, so a future provider can plug in the actual `@qvac/sdk` runtime later without changing any caller.
 
 ### What is still open
 

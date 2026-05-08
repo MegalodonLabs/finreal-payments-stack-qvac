@@ -10,7 +10,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Payment } from '@prisma/client';
-import { PaymentsService } from './payments.service';
+import { PaymentsService, PaymentResponse } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PayPaymentDto } from './dto/pay-payment.dto';
 import { ConfirmExternalDto } from './dto/confirm-external.dto';
@@ -28,7 +28,7 @@ export class PaymentsController {
    */
   @Post('create')
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() dto: CreatePaymentDto): Promise<Payment> {
+  async create(@Body() dto: CreatePaymentDto): Promise<PaymentResponse> {
     return this.paymentsService.create(dto);
   }
 
@@ -56,7 +56,7 @@ export class PaymentsController {
   async findAll(
     @Query() query: ListPaymentsQueryDto,
   ): Promise<{
-    items:  Array<Payment & { merchantAddress: string | null }>;
+    items:  PaymentResponse[];
     total:  number;
     limit:  number;
     offset: number;
@@ -71,7 +71,7 @@ export class PaymentsController {
   @HttpCode(HttpStatus.OK)
   async findById(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-  ): Promise<Payment & { merchantAddress: string | null }> {
+  ): Promise<PaymentResponse> {
     return this.paymentsService.findById(id);
   }
 
@@ -91,7 +91,7 @@ export class PaymentsController {
   async confirmExternal(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: ConfirmExternalDto,
-  ): Promise<Payment & { merchantAddress: string | null }> {
+  ): Promise<PaymentResponse> {
     return this.paymentsService.confirmExternal(id, dto.txHash);
   }
 }

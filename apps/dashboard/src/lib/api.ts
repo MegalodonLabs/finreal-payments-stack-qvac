@@ -16,6 +16,23 @@ const API_BASE_URL =
 export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED'
 export type Asset         = 'SOL' | 'BREAL'
 
+// ─── QVAC contextual signal ─────────────────────────────────────────────────
+//
+// Mirrors the QvacContextResult shape returned by Prospera OS. The QVAC
+// layer is advisory: the payment is always created regardless of status.
+// See backend/src/qvac/ for the analysis logic.
+export type QvacStatus =
+  | 'NO_SIMILAR_PAYMENT'
+  | 'POSSIBLE_DUPLICATE'
+  | 'REVIEW_RECOMMENDED'
+
+export interface QvacContext {
+  status:             QvacStatus
+  score:              number
+  reason:             string
+  matchedPaymentId?:  string | null
+}
+
 export interface Payment {
   id:               string
   status:           PaymentStatus
@@ -30,6 +47,9 @@ export interface Payment {
   expiresAt:        string | null
   createdAt:        string
   updatedAt:        string
+  // QVAC contextual signal. Null when the analysis hasn't run yet (e.g.
+  // payments created before the QVAC layer was deployed).
+  qvac?:            QvacContext | null
 }
 
 export interface PaymentList {

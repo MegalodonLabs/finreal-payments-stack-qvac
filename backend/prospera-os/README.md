@@ -14,6 +14,7 @@
 - [Environment Variables](#environment-variables)
 - [API Reference](#api-reference)
 - [External Wallet Payment Confirmation](#external-wallet-payment-confirmation)
+- [QVAC Context Layer](#qvac-context-layer)
 - [Example Flows](#example-flows)
 - [Security Notes](#security-notes)
 - [Scripts](#scripts)
@@ -368,6 +369,118 @@ Submitting the same `txHash` for a payment that is already `COMPLETED` returns t
 - The transaction itself failed on-chain. `Transaction failed on-chain: <Solana error JSON>`.
 
 The endpoint contract and request/response shapes are in the API reference above.
+
+---
+
+## QVAC Context Layer
+
+[QVAC by Tether](https://docs.qvac.tether.io/) is positioned as a local-first AI SDK and ecosystem for private, local, and peer-to-peer AI applications. Prospera OS includes a QVAC-ready local context layer for payment intents. The current implementation uses deterministic local similarity logic and runs entirely in process. It does not call external AI APIs and is not production fraud detection. It is advisory only.
+
+When `POST /payments/create` runs, the QVAC service compares the new intent against the merchant's recent payment history and attaches one of three signals to the payment:
+
+- `NO_SIMILAR_PAYMENT` when nothing relevant is found.
+- `POSSIBLE_DUPLICATE` when a recent payment looks very close to the new one.
+- `REVIEW_RECOMMENDED` when there is partial overlap worth a glance.
+
+### Module layout
+
+```
+src/qvac/
+├── qvac.types.ts            shared types and IQvacProvider interface
+├── local.qvac.provider.ts   first concrete provider (deterministic, local)
+├── qvac.service.ts          thin wrapper around the active provider
+└── qvac.module.ts           binds the provider through QVAC_PROVIDER_TOKEN
+```
+
+The provider pattern mirrors `IWdkProvider` in the wallet module. To plug in the actual `@qvac/sdk` runtime later, add a class that implements `IQvacProvider` and bind it under `QVAC_PROVIDER_TOKEN` in `QvacModule`. No other file changes.
+
+### Stored fields
+
+Four nullable columns are added to `payments`. They surface in the API response and on the dashboard.
+
+| API field | DB column | Type | Notes |
+|---|---|---|---|
+| `qvacStatus` | `qvac_status` | TEXT | One of the three signal values above. |
+| `qvacScore` | `qvac_score` | DOUBLE PRECISION | Integer score from the local provider, roughly 0 to 100. |
+| `qvacReason` | `qvac_reason` | TEXT | Human-readable concatenation of the signals that fired. |
+| `qvacMatchedPaymentId` | `qvac_matched_payment_id` | TEXT | The payment id of the closest match, when one exists. |
+
+The migration is `prisma/migrations/20260508190000_add_qvac_fields_to_payment`. All four columns are nullable, so existing rows are unaffected. After pulling these changes, run:
+
+```bash
+npx prisma migrate deploy   # apply the new migration
+npm run prisma:generate     # regenerate the Prisma client with the new fields
+```
+
+### How the local provider scores a candidate
+
+`LocalQvacProvider` queries the merchant's last 100 payments from the past 24 hours and scores each candidate with a deterministic weighted sum:
+
+| Signal | Weight |
+|---|---|
+| same merchant (precondition, all candidates qualify) | +10 |
+| identical reference | +50 |
+| identical amount | +25 |
+| amount within 1% | +20 |
+| same currency | +10 |
+| description Jaccard >= 0.5 | +0 to +15 (proportional) |
+| created within 10 minutes | +10 |
+| created within 1 hour | +5 |
+
+The highest-scoring candidate decides the result:
+
+| Best score | Signal |
+|---|---|
+| >= 70 | `POSSIBLE_DUPLICATE` |
+| >= 40 | `REVIEW_RECOMMENDED` |
+| else | `NO_SIMILAR_PAYMENT` |
+
+Description similarity uses bag-of-words Jaccard, not semantic embeddings.
+
+#### Cross-asset safeguard
+
+A real duplicate moves the same asset. When the matched payment uses a different currency (for example, the same numeric amount appears once in BREAL and once in SOL), the result is demoted from `POSSIBLE_DUPLICATE` to `REVIEW_RECOMMENDED` unless an identical operator-supplied `reference` is present. The reason string makes the asset mismatch explicit, so an operator can distinguish a true duplicate from "same number, different asset".
+
+### Response shape
+
+`POST /payments/create`, `GET /payments/:id`, and `GET /payments` return a nested `qvac` object alongside the existing payment fields:
+
+```json
+{
+  "id": "uuid",
+  "status": "PENDING",
+  "currency": "BREAL",
+  "amount": "1.50",
+  "merchantAddress": "...",
+  "qvac": {
+    "status": "REVIEW_RECOMMENDED",
+    "score": 55,
+    "reason": "same merchant; same asset (BREAL); identical amount (1.5); created within 10 minutes",
+    "matchedPaymentId": "..."
+  }
+}
+```
+
+`qvac` is `null` for payments created before the QVAC layer was deployed.
+
+### Testing the layer
+
+A quick manual flow to confirm the signal end to end:
+
+1. Create a payment for a given amount and asset (for example, `0.05 BREAL` with reference `order-001`). The response's `qvac.status` should be `NO_SIMILAR_PAYMENT` if the merchant has no recent history.
+2. Within a few minutes, create a second payment with the same amount and asset but a different reference (for example, `order-002`) and a similar description. The response's `qvac.status` should be `POSSIBLE_DUPLICATE` or `REVIEW_RECOMMENDED`, depending on how much overlap there is.
+3. Create a third payment with the same numeric amount in a different asset (for example, `0.05 SOL`). The response should be `REVIEW_RECOMMENDED`, not `POSSIBLE_DUPLICATE`, and the `qvac.reason` should explicitly mention the asset mismatch (for example, "same numeric amount (0.05) but different asset (SOL vs BREAL)"). It can still be a strong duplicate when the operator passes an identical `reference`.
+4. Open the dashboard. The QVAC column shows the signal as `CLEAR`, `REVIEW`, or `DUPLICATE`. The detail modal exposes `qvacStatus`, `qvacScore`, `qvacReason`, and `qvacMatchedPaymentId` for inspection.
+
+### Limitations
+
+- Advisory only. The signal never blocks payment creation, and a `POSSIBLE_DUPLICATE` payment still goes to PENDING and can be paid.
+- Local and deterministic, not ML. Description matching is bag-of-words Jaccard.
+- The 24h window, 1% amount tolerance, and threshold values are tuned for demo realism and may need adjustment for production traffic.
+- Cross-merchant duplicates are out of scope. The SQL query filters by `merchantWalletId`.
+- Failures in the QVAC step are logged and swallowed. A payment is too important to reject because the advisory layer broke.
+
+This is not a production fraud engine. It is contextual review.
 
 ---
 

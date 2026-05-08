@@ -7,8 +7,14 @@ Read-only operator dashboard for monitoring payments processed by the Prospera O
 - Header with the current environment label (Solana Devnet, read-only).
 - Summary cards: total payments, total volume by asset (BREAL and SOL), and the last 24 hours of completed volume by asset.
 - Filters by status (`PENDING`, `COMPLETED`, `FAILED`, `EXPIRED`) and by asset (`BREAL`, `SOL`).
-- Payments table with amount, asset, status, transaction hash (linked to Solana Explorer), and timestamp.
-- Click on any row to open a detail panel with the full payment record.
+- Payments table with payment id, amount, asset, status, QVAC signal, transaction hash (linked to Solana Explorer), and timestamp.
+- Click on any row to open a detail panel with the full payment record, including the QVAC analysis when present.
+
+### QVAC signal
+
+The dashboard surfaces the QVAC contextual signal returned by Prospera OS. The QVAC column shows operational context using short labels: `CLEAR` for `NO_SIMILAR_PAYMENT`, `REVIEW` for `REVIEW_RECOMMENDED`, and `DUPLICATE` for `POSSIBLE_DUPLICATE`. The detail modal exposes the underlying fields directly: `qvacStatus`, `qvacScore`, `qvacReason`, and `qvacMatchedPaymentId`.
+
+QVAC is an internal review signal for operators. The payer never sees it. It is advisory only and does not block payment creation. See the QVAC Context Layer section in the root README and the backend README for how the signal is computed.
 
 ## Run
 

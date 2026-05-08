@@ -319,6 +319,15 @@ table.payments td.td-action {
 .badge-asset-BREAL      { background: #e8f2f5; border-color: #c7dbe0; color: #114a5b; }
 .badge-asset-SOL        { background: #ede8f5; border-color: #d2cae5; color: #3a2c6c; }
 
+/* QVAC contextual signal. Restrained palette, distinct from status colors
+   so the eye does not confuse "payment failed" with "QVAC flagged".
+     CLEAR     neutral grey-blue (no concern)
+     REVIEW    soft amber (advisory)
+     DUPLICATE saturated amber-red (warrants attention) */
+.badge-qvac-NO_SIMILAR_PAYMENT { background: #eef2f6; border-color: #d4dbe2; color: #3a4a5b; }
+.badge-qvac-REVIEW_RECOMMENDED { background: #fbf2dc; border-color: #ead4a4; color: #7a4f00; }
+.badge-qvac-POSSIBLE_DUPLICATE { background: #fbe6dc; border-color: #ecbfa4; color: #8a3a08; }
+
 /* ── Modal ──────────────────────────────────────────────────────────────── */
 
 .modal-backdrop {

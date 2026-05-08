@@ -4,7 +4,16 @@ import {
   type Payment,
   type PaymentStatus,
   type Asset,
+  type QvacStatus,
 } from './lib/api'
+
+// Short labels for the QVAC badge column. Keep them compact so they fit a
+// table cell at typical column widths without truncating.
+const QVAC_LABEL: Record<QvacStatus, string> = {
+  NO_SIMILAR_PAYMENT: 'CLEAR',
+  POSSIBLE_DUPLICATE: 'DUPLICATE',
+  REVIEW_RECOMMENDED: 'REVIEW',
+}
 
 // ─── Types & helpers ─────────────────────────────────────────────────────────
 
@@ -239,6 +248,7 @@ export default function App() {
               <th>Amount</th>
               <th>Asset</th>
               <th>Status</th>
+              <th>QVAC</th>
               <th>Tx Hash</th>
               <th>Timestamp</th>
               <th className="th-action" aria-label="Actions" />
@@ -254,6 +264,18 @@ export default function App() {
                 </td>
                 <td>
                   <span className={`badge badge-status-${p.status}`}>{p.status}</span>
+                </td>
+                <td>
+                  {p.qvac ? (
+                    <span
+                      className={`badge badge-qvac-${p.qvac.status}`}
+                      title={p.qvac.reason}
+                    >
+                      {QVAC_LABEL[p.qvac.status]}
+                    </span>
+                  ) : (
+                    <span className="empty-cell">—</span>
+                  )}
                 </td>
                 <td className="tx">
                   {p.txHash ? (
@@ -286,7 +308,7 @@ export default function App() {
             ))}
             {!loading && payments.length === 0 && (
               <tr>
-                <td colSpan={7} className="empty">
+                <td colSpan={8} className="empty">
                   {error ? 'No data — see error above.' : 'No payments match the current filters.'}
                 </td>
               </tr>
@@ -400,6 +422,34 @@ function DetailModal({ payment, onClose }: { payment: Payment; onClose: () => vo
               </dd>
             </dl>
           </section>
+
+          {/* QVAC contextual signal. Rendered only when the backend has a
+              result on file. Older payments created before the QVAC layer
+              was deployed will not have one. */}
+          {payment.qvac && (
+            <section className="detail-section">
+              <div className="detail-section-title">QVAC context</div>
+              <dl className="detail">
+                <dt>Signal</dt>
+                <dd>
+                  <span className={`badge badge-qvac-${payment.qvac.status}`}>
+                    {QVAC_LABEL[payment.qvac.status]}
+                  </span>
+                </dd>
+
+                <dt>Score</dt>
+                <dd>{payment.qvac.score}</dd>
+
+                <dt>Reason</dt>
+                <dd>{payment.qvac.reason || <Empty />}</dd>
+
+                <dt>Matched payment</dt>
+                <dd className="mono">
+                  {payment.qvac.matchedPaymentId ?? <Empty />}
+                </dd>
+              </dl>
+            </section>
+          )}
 
           {/* Description (only when present, keeps the modal compact otherwise) */}
           {payment.description && (

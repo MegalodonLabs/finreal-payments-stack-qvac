@@ -199,6 +199,10 @@ Set them in `app/.env` before running `npm run dev`. After the user's wallet bro
 
 The Terminal never marks a payment as successful on its own. If the wallet succeeds but the backend rejects confirmation (wrong recipient, wrong amount, wrong mint), the failure surfaces as a clear error and the payment record stays `PENDING` until it expires.
 
+### QVAC signal
+
+The Terminal payment flow is unchanged by the QVAC layer. QVAC is an internal operational signal that Prospera OS attaches to a payment record when the intent is created, and it is surfaced to operators in the dashboard. It is advisory only. The payer never sees the QVAC signal in the Terminal UI, and it never blocks payment creation. See the root README for details.
+
 ### QR Code
 
 Each payment request generates a Solana Pay Transfer Request URL via `@solana/pay`:

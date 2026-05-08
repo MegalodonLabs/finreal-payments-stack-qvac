@@ -4,6 +4,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { WalletModule } from './wallet/wallet.module';
 import { PaymentsModule } from './payments/payments.module';
+import { QvacModule } from './qvac/qvac.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { PaymentsModule } from './payments/payments.module';
     HealthModule,
     AuthModule,
     WalletModule,
+    QvacModule,
     PaymentsModule,
   ],
 })

@@ -138,6 +138,15 @@ model Payment {
   // Auto-expiry (enforced in service layer; scheduler can be added later)
   expiresAt        DateTime?     @map("expires_at")
 
+  // ── QVAC context (Tether QVAC, local-first AI) ───────────────────────────
+  // Persisted result of the QVAC analysis run at payment-creation time.
+  // All fields are optional so existing rows remain valid.
+  // See src/qvac/ for the analysis logic and limitations.
+  qvacStatus              String?  @map("qvac_status")
+  qvacScore               Float?   @map("qvac_score")
+  qvacReason              String?  @map("qvac_reason")
+  qvacMatchedPaymentId    String?  @map("qvac_matched_payment_id")
+
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
 
