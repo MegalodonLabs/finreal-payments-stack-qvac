@@ -470,7 +470,7 @@ export default function App() {
                   disabled={isCreating}
                   aria-pressed={active}
                 >
-                  [ {spec.label}{a === 'SOL' ? ' (DEMO)' : ''} ]
+                  [ {spec.label} ]
                 </button>
               )
             })}

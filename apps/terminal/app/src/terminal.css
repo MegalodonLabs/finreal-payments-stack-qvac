@@ -50,9 +50,12 @@ body {
   text-align: center;
   padding: 9px 16px;
   font-size: 13px;
-  letter-spacing: 5px;
+  /* letter-spacing tightened from 5px so the title fits on a single line
+     at the default Terminal card width. */
+  letter-spacing: 3px;
   font-weight: 700;
   user-select: none;
+  white-space: nowrap;
 }
 
 /* ── Info row ──────────────────────────────────────────────────────────────── */
