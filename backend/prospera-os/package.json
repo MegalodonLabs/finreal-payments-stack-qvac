@@ -26,6 +26,7 @@
     "@nestjs/core": "^10.3.0",
     "@nestjs/platform-express": "^10.3.0",
     "@prisma/client": "^5.10.0",
+    "@qvac/sdk": "^0.10.2",
     "@solana/web3.js": "^1.98.4",
     "@tetherto/wdk-wallet-solana": "^1.0.0-beta.5",
     "bcryptjs": "^2.4.3",
